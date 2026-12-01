@@ -49,3 +49,6 @@ IMAGE=
 ZOOM=normal
 # Where the square cut is taken from the wide picture: center (default), left or right.
 SMALL_NAV_VIEW=center
+# No new CarPlay picture for this many seconds (iPhone still connected): the bike shows
+# "CarPlay picture frozen" instead of an old map. 0: off.
+CARPLAY_STALE=60

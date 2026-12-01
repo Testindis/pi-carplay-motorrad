@@ -51,6 +51,7 @@ DEFAULTS = {
     "CARPLAY_FPS": "20",
     "CARPLAY_DPI": "160",    # bigger = larger CarPlay icons and text
     "CARPLAY_WIFI": "5ghz",  # 5ghz or 24ghz (dongle <-> iPhone)
+    "CARPLAY_STALE": "60",   # s without a new picture -> "CarPlay picture frozen" card; 0: off
     "CARPLAY_NIGHT": "0",    # 1: CarPlay dark mode (also compresses much better)
     "CARPLAY_DECODER": "sw",  # sw (libavcodec), hw (Pi 4 /dev/video10, falls back to sw)
     "CARPLAY_AUDIO": "on",   # CarPlay audio -> PipeWire -> the bike's A2DP link (tested with a tone
@@ -691,6 +692,8 @@ class Daemon:
                 raise
             except Exception as exc:  # noqa: BLE001 - a headless box must keep trying
                 log.warning("session failed: %s: %s; retry in %.0f s", type(exc).__name__, exc, delay)
+            if self.carplay is not None:
+                self.carplay.session_ended()
             await self._treat_link(tft)
             self.in_session = False
             self._streaming = False

@@ -205,7 +205,8 @@ boîtier. Modifiez une ligne, ou ajoutez-la si elle n'y est pas. Les plus utiles
 | --- | --- | --- |
 | `ZOOM` | `small`, `normal`, `large` | Taille de CarPlay dans la petite case carrée |
 | `SMALL_NAV_VIEW` | `center`, `left`, `right` | Partie de la carte affichée dans la case carrée |
-| `CARPLAY_NIGHT` | `0`, `1` | Mode sombre de CarPlay |
+| `CARPLAY_NIGHT` | `0`, `1`, `auto` | Mode sombre de CarPlay ; `auto` : sombre après le coucher du soleil, clair après le lever (il faut `LOCATION`) |
+| `LOCATION` | `latitude,longitude` | Où vous roulez, pour `CARPLAY_NIGHT=auto`, p. ex. `45.50,-73.57`. Deux décimales suffisent |
 | `BT_NAME` | un nom | Le nom qu'affiche la moto au jumelage |
 | `AUTO_UPDATE` | `on`, `any`, `off` | Mises à jour sur le Wi-Fi maison (`any` : aussi sur un partage de connexion ; `off` : jamais) |
 

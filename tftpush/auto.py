@@ -22,7 +22,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import bt, wifi
+from . import bt, thermal, wifi
 
 log = logging.getLogger("tftpush.auto")
 
@@ -778,6 +778,8 @@ class Daemon:
         # Meanwhile, look for an update on the home Wi-Fi. The TFT link starts its Bluetooth
         # part at once; only its Wi-Fi Direct step waits for this (see _wifi_prepare).
         self._update_check = asyncio.create_task(self._check_update())
+        # Temperature and under-voltage in the journal, for reading after a ride.
+        self._thermal = asyncio.create_task(thermal.watch())
         await self._start_phone_status(*phone_switches)
         configured = normalise_addr(cfg["TFT_ADDR"]) if cfg["TFT_ADDR"] else None
         if cfg["TFT_ADDR"] and not configured:

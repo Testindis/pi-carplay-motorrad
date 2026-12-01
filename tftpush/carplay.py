@@ -5,7 +5,9 @@ way round).
 """
 from __future__ import annotations
 
+import asyncio
 import logging
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -47,6 +49,15 @@ ZOOM_CUT = {"small": 0.0, "normal": 1.0, "large": 0.75}  # cut height / picture 
 SMALL_NAV_VIEWS = ("center", "left", "right")
 
 
+def _seconds(text: str, default: float) -> float:
+    try:
+        value = float(text) if text.strip() else default
+    except ValueError:
+        log.warning("CARPLAY_STALE=%r is not a number of seconds; using %.0f", text, default)
+        return default
+    return max(value, 0.0)
+
+
 @dataclass
 class CarPlaySettings:
     width: int = 1920
@@ -70,6 +81,11 @@ class CarPlaySettings:
     capture_h264: bool = False
     zoom: str = "normal"
     small_nav_view: str = "center"
+    # No decoded frame for this long while the iPhone is connected: the picture is frozen.
+    # The dongle is asked for a keyframe every 5 s; whether it answers on a screen that does
+    # not change is not confirmed on hardware, so the default is long enough not to trigger
+    # at a red light. Lower it (e.g. 20) once a parked test shows it doesn't. 0: never check.
+    stale_after: float = 60.0
 
     @classmethod
     def from_config(cls, cfg: dict[str, str], capture_dir: Path | None = None) -> "CarPlaySettings":
@@ -106,7 +122,7 @@ class CarPlaySettings:
                    box_name=cfg.get("CARPLAY_NAME", cls.box_name) or cls.box_name,
                    product=cfg.get("PRODUCT_NAME", cls.product) or cls.product,
                    capture_dir=capture_dir, capture_h264=_on(cfg.get("CAPTURE_H264", "0")),
-                   zoom=zoom, small_nav_view=view)
+                   zoom=zoom, small_nav_view=view, stale_after=_seconds(cfg.get("CARPLAY_STALE", ""), cls.stale_after))
 
     def dongle_config(self) -> P.DongleConfig:
         return P.DongleConfig(width=self.width, height=self.height, fps=self.fps, dpi=self.dpi,
@@ -154,16 +170,49 @@ class CarPlay:
         self.info: dict[str, str] = {}  # what the dongle reports: bluetooth name / pin, wifi name
         self._cards: dict[tuple, bytes] = {}
         self.prompt = None  # update.UpdatePrompt: takes over the picture and the keys while active
+        self.clock: Callable[[], float] = time.monotonic  # same clock as LiveVideo.last_frame_at
+        self.stale = False
 
     async def run(self) -> None:
         log.info("CarPlay: zoom %s, small nav %s; asking the dongle for %dx%d @ %d fps, dpi %d, "
                  "%s Wi-Fi, decoder %s", self.settings.zoom, self.settings.small_nav_view,
                  self.settings.width, self.settings.height, self.settings.fps, self.settings.dpi,
                  "5 GHz" if self.settings.wifi_5g else "2.4 GHz", self.settings.decoder)
+        watchdog = asyncio.create_task(self._watch_stale())
         try:
             await self.dongle.run_forever()
         finally:
+            watchdog.cancel()
             self.close()
+
+    async def _watch_stale(self) -> None:
+        while True:
+            await asyncio.sleep(1.0)
+            try:
+                self.check_stale()
+            except Exception as exc:  # noqa: BLE001 - the watchdog must never stop CarPlay
+                log.warning("frozen-picture check failed: %s", exc)
+
+    def check_stale(self) -> bool:
+        """Has the picture just frozen, or just come back? Then wake the BMW sessions so they
+        re-send: the frozen card instead of an old map, or the picture again. Returns True on
+        a change."""
+        limit = self.settings.stale_after
+        with self.video._lock:   # the decode thread sets both together
+            has_picture, last = self.video.has_picture, self.video.last_frame_at
+        stale = (limit > 0 and self.state == "connected" and has_picture
+                 and self.clock() - last > limit)
+        if stale == self.stale:
+            return False
+        self.stale = stale
+        if stale:
+            log.warning("no new CarPlay picture for %.0f s: showing the frozen card", limit)
+            self.dongle.request_keyframe()
+        else:
+            log.info("CarPlay picture is moving again")
+        self.state_version += 1
+        self.video._notify()
+        return True
 
     def close(self) -> None:
         self.video.close()
@@ -178,6 +227,8 @@ class CarPlay:
     def _on_state(self, state: str) -> None:
         self.state = state
         self.state_version += 1
+        if state != "connected":
+            self.stale = False   # the status card says what is missing instead
         if state != "connected" and self.phone_status:
             self.phone_status.phone_gone()
         if state != "connected":
@@ -249,6 +300,16 @@ class CarPlay:
         if sent:
             log.info("key %s -> CarPlay %s", key.label(), ", ".join(P.Cmd(c).name if c in P.Cmd._value2member_map_ else str(c) for c in sent))
 
+    def session_ended(self) -> None:
+        """The BMW session is gone: no RELEASE will come for keys held right now."""
+        try:
+            sent = self.keys.release_all()
+        except Exception as exc:  # noqa: BLE001 - the dongle may be gone too
+            log.warning("could not release the held keys: %s", exc)
+            return
+        if sent:
+            log.info("bike session ended with a key held: released it")
+
     def bmw_streaming(self) -> None:
         """A BMW screen just started asking for frames: get a fresh keyframe so the first
         picture appears at once."""
@@ -266,7 +327,7 @@ class CarPlay:
 
     @property
     def live(self) -> bool:
-        return self.state == "connected" and self.video.has_picture
+        return self.state == "connected" and self.video.has_picture and not self.stale
 
     def status(self) -> tuple[str, str]:
         title, detail = STATUS.get(self.state, ("CarPlay", self.state))
@@ -290,6 +351,10 @@ class CarPlay:
         if self.state == "starting":
             return Card("Starting CarPlay...", ("The dongle is starting up",
                                                 "Your iPhone is next: keep it close"), product=product)
+        if self.state == "connected" and self.stale:
+            return Card("CarPlay picture frozen",
+                        (f"No new picture from the iPhone for over {self.settings.stale_after:.0f} s",
+                         "Waiting for it to come back"), product=product)
         if self.state == "connected":
             return Card("iPhone connected", ("Starting CarPlay...",), product=product)
         name, pin = self.info.get("bluetooth name"), self.info.get("bluetooth pin")

@@ -21,7 +21,8 @@ sont relus à chaque démarrage. Les plus utiles :
 | `PAIRING` | `auto` (défaut), `always`, `off` | Quand le Pi accepte un nouveau jumelage |
 | `PAIRING_WINDOW` | secondes, `180` par défaut | Délai après la mise sous tension pendant lequel un autre TFT peut se jumeler |
 | `KEYMAP` | p. ex. `UP=left,DOWN=right` | Touche du guidon vers commande CarPlay |
-| `CARPLAY_NIGHT` | `0`, `1` | Mode sombre de CarPlay |
+| `CARPLAY_NIGHT` | `0`, `1`, `auto` | Mode sombre de CarPlay ; `auto` : sombre après le coucher du soleil, clair après le lever (il faut `LOCATION`) |
+| `LOCATION` | `latitude,longitude` | Où vous roulez, pour `CARPLAY_NIGHT=auto`, p. ex. `45.50,-73.57`. Deux décimales suffisent |
 | `PHONE_BATTERY`, `PHONE_SIGNAL` | `auto`, `off`, `0`-`100` | Ce qu'affiche la barre d'état de la moto (l'adaptateur ne transmet pas les vraies valeurs de l'iPhone) |
 | `AUTO_UPDATE` | `on` (par défaut), `any`, `off` | Au démarrage sur le Wi-Fi maison (`any` : aussi un partage de connexion), télécharge la nouvelle version et demande sur le TFT : mettre à jour maintenant / plus tard |
 

@@ -52,7 +52,8 @@ DEFAULTS = {
     "CARPLAY_DPI": "160",    # bigger = larger CarPlay icons and text
     "CARPLAY_WIFI": "5ghz",  # 5ghz or 24ghz (dongle <-> iPhone)
     "CARPLAY_STALE": "60",   # s without a new picture -> "CarPlay picture frozen" card; 0: off
-    "CARPLAY_NIGHT": "0",    # 1: CarPlay dark mode (also compresses much better)
+    "CARPLAY_NIGHT": "0",    # 1: CarPlay dark mode (also compresses much better); auto: after sunset at LOCATION
+    "LOCATION": "",          # latitude,longitude for CARPLAY_NIGHT=auto, e.g. 49.28,-123.12
     "CARPLAY_DECODER": "sw",  # sw (libavcodec), hw (Pi 4 /dev/video10, falls back to sw)
     "CARPLAY_AUDIO": "on",   # CarPlay audio -> PipeWire -> the bike's A2DP link (tested with a tone
                              # 2026-11-19); off to ignore it

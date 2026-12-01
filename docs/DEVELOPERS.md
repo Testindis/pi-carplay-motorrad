@@ -20,7 +20,8 @@ The most useful ones:
 | `PAIRING` | `auto` (default), `always`, `off` | When the Pi accepts a new pairing |
 | `PAIRING_WINDOW` | seconds, default `180` | How long after power-up another TFT may pair |
 | `KEYMAP` | e.g. `UP=left,DOWN=right` | Handlebar key to CarPlay command |
-| `CARPLAY_NIGHT` | `0`, `1` | CarPlay dark mode |
+| `CARPLAY_NIGHT` | `0`, `1`, `auto` | CarPlay dark mode; `auto`: dark after sunset, light after sunrise (needs `LOCATION`) |
+| `LOCATION` | `latitude,longitude` | Where you ride, for `CARPLAY_NIGHT=auto`, e.g. `49.28,-123.12`. Two decimals is plenty |
 | `PHONE_BATTERY`, `PHONE_SIGNAL` | `auto`, `off`, `0`-`100` | What the bike's status bar shows (the dongle doesn't pass the iPhone's real values) |
 | `AUTO_UPDATE` | `on` (default), `any`, `off` | At power-up on the home Wi-Fi (`any`: also a hotspot), download a new release and ask on the TFT: Update now / Not now |
 

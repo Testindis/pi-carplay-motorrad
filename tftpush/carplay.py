@@ -8,10 +8,12 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
+from . import daynight
 from .capture import Capture
 from .carlinkit import protocol as P
 from .carlinkit.dongle import Dongle, Transport, UsbTransport
@@ -86,6 +88,9 @@ class CarPlaySettings:
     # not change is not confirmed on hardware, so the default is long enough not to trigger
     # at a red light. Lower it (e.g. 20) once a parked test shows it doesn't. 0: never check.
     stale_after: float = 60.0
+    # CARPLAY_NIGHT=auto: dark after sunset at `location` (lat, lon), light after sunrise
+    night_auto: bool = False
+    location: tuple[float, float] | None = None
 
     @classmethod
     def from_config(cls, cfg: dict[str, str], capture_dir: Path | None = None) -> "CarPlaySettings":
@@ -108,9 +113,18 @@ class CarPlaySettings:
                 log.warning("%s=%r is not a number; using %d", key, cfg.get(key), default)
                 return default
 
+        night_text = (cfg.get("CARPLAY_NIGHT", "0") or "0").strip().lower()
+        location = daynight.parse_location(cfg.get("LOCATION", ""))
+        night_auto = night_text == "auto"
+        if night_auto and location is None:
+            log.warning("CARPLAY_NIGHT=auto needs LOCATION=latitude,longitude (e.g. 49.28,-123.12), "
+                        "got %r; using day mode", cfg.get("LOCATION", ""))
+            night_auto = False
+
         return cls(width=w, height=h, fps=num("CARPLAY_FPS", cls.fps), dpi=num("CARPLAY_DPI", cls.dpi),
                    wifi_5g=cfg.get("CARPLAY_WIFI", "5ghz").lower() != "24ghz",
-                   night=_on(cfg.get("CARPLAY_NIGHT", "0")),
+                   night=_on(night_text) if night_text != "auto" else False,
+                   night_auto=night_auto, location=location,
                    decoder=(cfg.get("CARPLAY_DECODER", "sw") or "sw").lower(),
                    jpeg_max_bytes=num("JPEG_MAX_BYTES", cls.jpeg_max_bytes),
                    jpeg_target_bytes=num("JPEG_TARGET_BYTES", cls.jpeg_target_bytes),
@@ -139,7 +153,15 @@ STATUS = {
 
 class CarPlay:
     def __init__(self, settings: CarPlaySettings, open_transport: Callable[[], Transport] | None = None,
-                 phone_status: PhoneStatus | None = None) -> None:
+                 phone_status: PhoneStatus | None = None,
+                 utcnow: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> None:
+        self.utcnow = utcnow
+        self.night = settings.night
+        if settings.night_auto:
+            self.night = self._sun_says_night(None, settings.location)
+            log.info("CarPlay night mode auto: starting in %s mode (%s)", "night" if self.night else "day",
+                     daynight.clock_source())
+            settings = replace(settings, night=self.night)
         self.settings = settings
         self.phone_status = phone_status
         self._json_keys: set[str] = set()
@@ -178,12 +200,45 @@ class CarPlay:
                  "%s Wi-Fi, decoder %s", self.settings.zoom, self.settings.small_nav_view,
                  self.settings.width, self.settings.height, self.settings.fps, self.settings.dpi,
                  "5 GHz" if self.settings.wifi_5g else "2.4 GHz", self.settings.decoder)
-        watchdog = asyncio.create_task(self._watch_stale())
+        watchdogs = [asyncio.create_task(self._watch_stale())]
+        if self.settings.night_auto:
+            watchdogs.append(asyncio.create_task(self._watch_night()))
         try:
             await self.dongle.run_forever()
         finally:
-            watchdog.cancel()
+            for w in watchdogs:
+                w.cancel()
             self.close()
+
+    def _sun_says_night(self, previous: bool | None, location: tuple[float, float] | None = None) -> bool:
+        lat, lon = location or self.settings.location  # type: ignore[misc]
+        return daynight.is_night(daynight.sun_elevation(lat, lon, self.utcnow()), previous)
+
+    async def _watch_night(self) -> None:
+        while True:
+            await asyncio.sleep(60.0)
+            try:
+                self.check_night()
+            except Exception as exc:  # noqa: BLE001 - a colour scheme must never stop CarPlay
+                log.warning("night mode check failed: %s", exc)
+
+    def check_night(self) -> bool:
+        """CARPLAY_NIGHT=auto: switch CarPlay at sunset / sunrise. Returns True on a change."""
+        if not self.settings.night_auto:
+            return False
+        night = self._sun_says_night(self.night)
+        if night == self.night:
+            return False
+        self.night = night
+        # the next dongle start (replug, reset) gets it in its init files too
+        self.dongle.config = replace(self.dongle.config, night_mode=night)
+        log.info("CarPlay %s mode (%s)", "night" if night else "day", daynight.clock_source())
+        if self.state == "connected":
+            self._send_night()
+        return True
+
+    def _send_night(self) -> None:
+        self.dongle.command(P.Cmd.NIGHT_ON if self.night else P.Cmd.NIGHT_OFF)
 
     async def _watch_stale(self) -> None:
         while True:
@@ -234,6 +289,8 @@ class CarPlay:
         if state != "connected":
             self.video.reset()  # also wakes the BMW sessions so they show the status card
         else:
+            if self.settings.night_auto:
+                self._send_night()  # it may have changed while no phone was there
             self.video._notify()
 
     def _on_event(self, ev: object) -> None:

@@ -199,7 +199,8 @@ Change a line, or add it if it isn't there. The most useful ones:
 | --- | --- | --- |
 | `ZOOM` | `small`, `normal`, `large` | Size of CarPlay in the small square nav box |
 | `SMALL_NAV_VIEW` | `center`, `left`, `right` | Which part of the map the square box shows |
-| `CARPLAY_NIGHT` | `0`, `1` | CarPlay dark mode |
+| `CARPLAY_NIGHT` | `0`, `1`, `auto` | CarPlay dark mode; `auto`: dark after sunset, light after sunrise (needs `LOCATION`) |
+| `LOCATION` | `latitude,longitude` | Where you ride, for `CARPLAY_NIGHT=auto`, e.g. `49.28,-123.12`. Two decimals is plenty |
 | `BT_NAME` | any name | The name the bike shows when pairing |
 | `AUTO_UPDATE` | `on`, `any`, `off` | Updates on the home Wi-Fi (`any`: also on a phone hotspot; `off`: never) |
 

@@ -33,22 +33,25 @@ This is [Testindis/pi-carplay-motorrad](https://github.com/Testindis/pi-carplay-
 - **`tools/setup-pi.sh`:** one command that installs the fork's code on the Pi and does the
   one-time setup.
 
-There are no ready-made images of the fork. Follow the steps below with the **official
-v1.0.2 image**, with two changes on the card before its first start:
+The fork has its own ready-made images: follow the steps below, but in
+[Step 2](#step-2-download-the-software) download from the
+**[fork's latest release](https://github.com/Testindis/pi-carplay-motorrad/releases/latest)**.
+A box running the fork's image updates itself from the fork's releases only (they are
+signed with the fork's own key), so `AUTO_UPDATE` can stay on.
 
-1. In `bmw-carplay.txt`, set `AUTO_UPDATE=off` (see [Updates](#updates)).
-2. In `user-data`, add your computer's SSH public key under `ssh_authorized_keys:` (see
-   [image/README.md](image/README.md)).
-
-Then, from a computer with this repository, once the box has started:
+Optional, for the one-time setup: before the card's first start, add your computer's SSH
+public key under `ssh_authorized_keys:` in `user-data` (see
+[image/README.md](image/README.md)). Then, from a computer with this repository, once the
+box has started:
 
 ```sh
 tools/setup-pi.sh pi@bmw-carplay.local
 ```
 
-It copies the fork's code, makes the Pi start about 30 s faster (boots from the SD card
-first) and checks a USB Wi-Fi adapter if one is plugged in. Run it again after a
-`git pull` to update.
+It makes the Pi start about 30 s faster (boots from the SD card first), checks a USB Wi-Fi
+adapter if one is plugged in, and copies the code of your checkout. It also works on a box
+started from the **official** image; in that case set `AUTO_UPDATE=off` in
+`bmw-carplay.txt`, or the original project's updates replace the fork's code.
 
 ---
 
@@ -204,9 +207,10 @@ the question can't appear, so the box installs the new version without asking.
 
 The version number is shown in the corner of the box's screens.
 
-**With this fork, keep `AUTO_UPDATE=off`.** The update downloads the original project's
-releases, which would replace the fork's code. Update the fork from a computer instead:
-`git pull`, then `tools/setup-pi.sh pi@bmw-carplay.local`.
+**With this fork:** a box started from the fork's image (version 1.1.0 or later) takes
+only the fork's releases. A box started from the official image and set up with
+`tools/setup-pi.sh` must keep `AUTO_UPDATE=off`: its updates come from the original
+project and would replace the fork's code.
 
 ## If something doesn't work
 
@@ -248,7 +252,7 @@ Change a line, or add it if it isn't there. The most useful ones:
 | `PAIRING` | `auto`, `always`, `off` | When the box accepts a new pairing (`off` once your bike is paired) |
 | `TFT_ADDR` | Bluetooth address | Your bike's screen; empty: learnt from the first pairing |
 | `CARPLAY_STALE` | seconds, `0` | How long without a new picture before the "CarPlay picture frozen" screen (default `60`; `0`: never) |
-| `AUTO_UPDATE` | `on`, `any`, `off` | Updates on the home Wi-Fi (`any`: also on a phone hotspot; `off`: never). **Keep `off` with this fork** |
+| `AUTO_UPDATE` | `on`, `any`, `off` | Updates on the home Wi-Fi (`any`: also on a phone hotspot; `off`: never). **Fork image: can stay `on`** (it only takes the fork's releases); `off` if you started from the official image |
 
 ## Optional extras
 

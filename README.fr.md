@@ -37,22 +37,26 @@ ajoute :
 - **`tools/setup-pi.sh` :** une seule commande qui installe le code de cette version sur le Pi
   et fait les réglages à faire une fois.
 
-Il n'y a pas d'image toute prête de cette version. Suivez les étapes ci-dessous avec
-l'**image officielle 1.0.2**, avec deux changements sur la carte avant le premier démarrage :
+Cette version a ses propres images toutes prêtes : suivez les étapes ci-dessous, mais à
+l'[étape 2](#étape-2--téléchargez-le-logiciel), téléchargez depuis la
+**[dernière version du fork](https://github.com/Testindis/pi-carplay-motorrad/releases/latest)**.
+Un boîtier démarré avec l'image du fork ne se met à jour qu'avec les versions du fork
+(signées avec sa propre clé) : `AUTO_UPDATE` peut rester activé.
 
-1. Dans `bmw-carplay.txt`, mettez `AUTO_UPDATE=off` (voir [Mises à jour](#mises-à-jour)).
-2. Dans `user-data`, ajoutez la clé publique SSH de votre ordinateur sous
-   `ssh_authorized_keys:` (voir [image/README.md](image/README.md), en anglais).
-
-Puis, depuis un ordinateur qui a ce dépôt, une fois le boîtier démarré :
+Facultatif, pour les réglages à faire une fois : avant le premier démarrage de la carte,
+ajoutez la clé publique SSH de votre ordinateur sous `ssh_authorized_keys:` dans `user-data`
+(voir [image/README.md](image/README.md), en anglais). Puis, depuis un ordinateur qui a ce
+dépôt, une fois le boîtier démarré :
 
 ```sh
 tools/setup-pi.sh pi@bmw-carplay.local
 ```
 
-La commande copie le code, fait démarrer le Pi environ 30 s plus vite (il démarre d'abord sur
-la carte SD) et vérifie l'adaptateur Wi-Fi USB s'il y en a un. Relancez-la après un
-`git pull` pour mettre à jour.
+La commande fait démarrer le Pi environ 30 s plus vite (il démarre d'abord sur la carte SD),
+vérifie l'adaptateur Wi-Fi USB s'il y en a un et copie le code de votre dépôt. Elle marche
+aussi sur un boîtier démarré avec l'image **officielle** ; dans ce cas, mettez
+`AUTO_UPDATE=off` dans `bmw-carplay.txt`, sinon les mises à jour du projet d'origine
+remplacent le code du fork.
 
 ---
 
@@ -213,9 +217,10 @@ version sans demander.
 
 Le numéro de version est affiché dans le coin des écrans du boîtier.
 
-**Avec cette version, gardez `AUTO_UPDATE=off`.** La mise à jour télécharge les versions du
-projet d'origine, qui remplaceraient le code de cette version. Mettez-la à jour depuis un
-ordinateur : `git pull`, puis `tools/setup-pi.sh pi@bmw-carplay.local`.
+**Avec cette version :** un boîtier démarré avec l'image du fork (version 1.1.0 ou plus) ne
+prend que les versions du fork. Un boîtier démarré avec l'image officielle et réglé avec
+`tools/setup-pi.sh` doit garder `AUTO_UPDATE=off` : ses mises à jour viennent du projet
+d'origine et remplaceraient le code du fork.
 
 ## En cas de problème
 
@@ -257,7 +262,7 @@ boîtier. Modifiez une ligne, ou ajoutez-la si elle n'y est pas. Les plus utiles
 | `PAIRING` | `auto`, `always`, `off` | Quand le boîtier accepte un nouveau jumelage (`off` une fois votre moto jumelée) |
 | `TFT_ADDR` | adresse Bluetooth | L'écran de votre moto ; vide : appris au premier jumelage |
 | `CARPLAY_STALE` | secondes, `0` | Délai sans nouvelle image avant l'écran « CarPlay picture frozen » (`60` par défaut ; `0` : jamais) |
-| `AUTO_UPDATE` | `on`, `any`, `off` | Mises à jour sur le Wi-Fi maison (`any` : aussi sur un partage de connexion ; `off` : jamais). **Gardez `off` avec cette version** |
+| `AUTO_UPDATE` | `on`, `any`, `off` | Mises à jour sur le Wi-Fi maison (`any` : aussi sur un partage de connexion ; `off` : jamais). **Image du fork : peut rester `on`** (elle ne prend que les versions du fork) ; `off` si vous êtes parti de l'image officielle |
 
 ## Options matérielles
 

@@ -25,7 +25,7 @@
 
 main() {
     set -euo pipefail
-    REPO=${UPDATE_REPO:-macgaver/pi-carplay-motorrad}
+    REPO=${UPDATE_REPO:-Testindis/pi-carplay-motorrad}
     CONF=${CONF:-/boot/firmware/bmw-carplay.txt}
     PUBKEY=${PUBKEY:-/etc/tftpush/update-signing.pub}
     ROOT=${ROOT:-}            # tests only: install under this folder instead of /

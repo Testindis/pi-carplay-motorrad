@@ -106,8 +106,8 @@ implémentation indépendante sous licence MIT ; aucun code n'a été copié de 
 | `tftpush/daynight.py` | Hauteur du soleil calculée hors ligne pour `CARPLAY_NIGHT=auto` ; d'où vient l'heure |
 | `image/` | Construit l'image de carte SD prête à graver |
 | `tools/deploy.sh` | Copie le code sur un Pi et redémarre le service |
-| `tools/setup-pi.sh` | Réglage unique par SSH : installe le code et les scripts, ordre de démarrage EEPROM, vérification P2P de l'adaptateur Wi-Fi USB, `--shutdown-pin` et `--rtc` en option (blocs config.txt entre marqueurs) |
-| `image/rootfs/usr/local/sbin/tftpush-rtc` | Horloge DS3231, `load` au démarrage (`tftpush-rtc.service`), `save` toutes les 15 min après une mise à l'heure par Internet (`tftpush-rtc-save.timer`), `status` |
+| `tools/setup-pi.sh` | Réglage unique par SSH : installe le code et les scripts, ordre de démarrage EEPROM, vérification P2P de l'adaptateur Wi-Fi USB, `--shutdown-pin` et `--rtc` en option (blocs config.txt entre marqueurs ; `--rtc` ne sert que pour un Pi d'une image plus ancienne ; les images et mises à jour récentes trouvent le module seules) |
+| `image/rootfs/usr/local/sbin/tftpush-rtc` | Horloge DS3231, `load` au démarrage (`tftpush-rtc.service` ; un module absent de config.txt est cherché avec un `dtoverlay` chargé à chaud et, s'il répond, ajouté à config.txt entre les marqueurs de `--rtc` ; `RTC=off` l'évite), `save` toutes les 15 min après une mise à l'heure par Internet (`tftpush-rtc-save.timer`), `status` |
 
 ## Essai sur table (n'importe quel Linux, sans moto)
 

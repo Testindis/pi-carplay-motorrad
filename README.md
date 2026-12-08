@@ -237,13 +237,9 @@ ports disturb 2.4 GHz radios. `setup-pi.sh` tells you whether the adapter will w
 **Battery clock module (DS3231).** The Pi has no clock of its own: away from your home Wi-Fi
 it runs on the last saved time, so automatic night mode switches at the wrong time. A DS3231
 module keeps the time. Wire it to the Pi's header: VCC to pin 1 (**3.3 V**, not 5 V), SDA to
-pin 3, SCL to pin 5, GND to pin 9. Then:
-
-```sh
-tools/setup-pi.sh pi@bmw-carplay.local --rtc
-```
-
-The module gets the time from the Pi within 15 minutes of a start-up at home.
+pin 3, SCL to pin 5, GND to pin 9, with the Pi switched off. That's all: the Pi finds the
+module at the next power-up and uses it from then on (`RTC=off` in `bmw-carplay.txt` turns
+this off). A new module gets the time from the Pi within 15 minutes of a start-up at home.
 `tftpush-status` on the Pi shows both clocks.
 
 > **Check the module's battery.** Many cheap DS3231 boards (often marked ZS-042) charge
@@ -261,7 +257,8 @@ tools/setup-pi.sh pi@bmw-carplay.local --shutdown-pin 17
 ```
 
 Add `--poweroff-pin N` if the supply waits for a "done" signal before cutting power.
-`--shutdown-pin off` and `--rtc off` undo each one.
+`--shutdown-pin off` undoes it. With a shutdown line on GPIO 2 or 3, the Pi doesn't look
+for a clock module.
 
 ## Help and ideas
 

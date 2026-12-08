@@ -101,8 +101,8 @@ independent MIT implementation; no code was copied from either project.
 | `tftpush/daynight.py` | Offline sun elevation for `CARPLAY_NIGHT=auto`; which clock the time came from |
 | `image/` | Builds the ready-to-flash SD-card image |
 | `tools/deploy.sh` | Copies the code to a Pi and restarts the service |
-| `tools/setup-pi.sh` | One-time setup over SSH: installs the code and helper scripts, EEPROM boot order, USB Wi-Fi P2P check, optional `--shutdown-pin` and `--rtc` (config.txt blocks between markers) |
-| `image/rootfs/usr/local/sbin/tftpush-rtc` | DS3231 clock, `load` at boot (`tftpush-rtc.service`), `save` every 15 min after an internet time sync (`tftpush-rtc-save.timer`), `status` |
+| `tools/setup-pi.sh` | One-time setup over SSH: installs the code and helper scripts, EEPROM boot order, USB Wi-Fi P2P check, optional `--shutdown-pin` and `--rtc` (config.txt blocks between markers; `--rtc` is only needed on a Pi from an older image; newer images and updates find the module themselves) |
+| `image/rootfs/usr/local/sbin/tftpush-rtc` | DS3231 clock, `load` at boot (`tftpush-rtc.service`; a module not yet in config.txt is probed with a runtime `dtoverlay` and, if found, added to config.txt between the `--rtc` markers; `RTC=off` skips it), `save` every 15 min after an internet time sync (`tftpush-rtc-save.timer`), `status` |
 
 ## Desk test (any Linux box, no bike)
 

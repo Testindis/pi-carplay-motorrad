@@ -75,6 +75,8 @@ DEFAULTS = {
                               # unknown; off: publish nothing (the TFT then shows an empty battery)
     "PHONE_SIGNAL": "auto",  # auto: the iPhone's signal when CarPlay reports it, else no signal
                              # source; a number 0-100: that when unknown; off: publish nothing
+    "RTC": "auto",           # DS3231 battery clock module: auto (found at boot by tftpush-rtc), off.
+                             # Read by image/rootfs/usr/local/sbin/tftpush-rtc, not by tftpush
     "CARPLAY_FAKE": "",      # testing without a dongle: path to an .h264 clip (size in the name,
                              # e.g. carplay-day-1920x464.h264; see tools/make_carplay_clip.py),
                              # or "1" for the built-in test clip. Env TFTPUSH_CARPLAY_FAKE wins.

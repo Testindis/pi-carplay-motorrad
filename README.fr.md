@@ -245,14 +245,10 @@ radios 2,4 GHz. `setup-pi.sh` indique si l'adaptateur conviendra.
 **Horloge à pile (DS3231).** Le Pi n'a pas d'horloge à lui : loin de votre Wi-Fi maison, il
 repart de la dernière heure enregistrée, et le mode nuit automatique bascule à la mauvaise
 heure. Un module DS3231 garde l'heure. Branchez-le sur le connecteur du Pi : VCC sur la
-broche 1 (**3,3 V**, pas 5 V), SDA sur la broche 3, SCL sur la broche 5, GND sur la broche 9.
-Puis :
-
-```sh
-tools/setup-pi.sh pi@bmw-carplay.local --rtc
-```
-
-Le module prend l'heure du Pi dans les 15 minutes d'un démarrage à la maison.
+broche 1 (**3,3 V**, pas 5 V), SDA sur la broche 3, SCL sur la broche 5, GND sur la broche 9,
+Pi éteint. C'est tout : le Pi trouve le module au démarrage suivant et s'en sert ensuite
+(`RTC=off` dans `bmw-carplay.txt` désactive cette recherche). Un module neuf prend l'heure du
+Pi dans les 15 minutes d'un démarrage à la maison.
 `tftpush-status` sur le Pi affiche les deux horloges.
 
 > **Vérifiez la pile du module.** Beaucoup de modules DS3231 bon marché (souvent marqués
@@ -270,7 +266,8 @@ tools/setup-pi.sh pi@bmw-carplay.local --shutdown-pin 17
 ```
 
 Ajoutez `--poweroff-pin N` si l'alimentation attend un signal « terminé » avant de couper.
-`--shutdown-pin off` et `--rtc off` annulent chacune.
+`--shutdown-pin off` l'annule. Avec un signal d'arrêt sur GPIO 2 ou 3, le Pi ne cherche pas
+de module horloge.
 
 ## Aide et idées
 

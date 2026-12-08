@@ -189,7 +189,8 @@ else
   ssh "$HOST" "RTC=$RTC bash -s" <<'REMOTE' && rc=0 || rc=$?
 set -e
 if [ "$RTC" = on ]; then
-  if ! command -v hwclock >/dev/null; then
+  # hwclock is in /usr/sbin, outside a plain user's PATH over SSH: ask as root.
+  if ! sudo sh -c 'command -v hwclock' >/dev/null; then
     echo "installing hwclock (util-linux-extra)"; sudo apt-get -q update >/dev/null && sudo apt-get -q -y install util-linux-extra >/dev/null
   fi
   sudo systemctl enable tftpush-rtc.service tftpush-rtc-save.timer >/dev/null
